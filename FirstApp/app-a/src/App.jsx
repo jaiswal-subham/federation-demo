@@ -1,26 +1,40 @@
-import React, { Suspense } from 'react'
-import { BrowserRouter, Routes, Route, Link } from 'react-router-dom'
+import React, { useState, Suspense } from 'react';
+import PdfUploader from './PdfUploader';
 
-const RemoteB = React.lazy(() => import('app_b/Widget'))
-const RemoteC = React.lazy(() => import('app_c/Widget'))
+const RemoteWidget = React.lazy(() => import('app_b/Widget')); // import only Widget
 
 export default function App() {
-  return (
-    <BrowserRouter>
-      <div style={{fontFamily:'Arial', padding:20}}>
-        <h1>App A (Shell)</h1>
-        <nav style={{marginBottom:12}}>
-          <Link to="/b">App B</Link> | <Link to="/c">App C</Link>
-        </nav>
+  const [pdfBlob, setPdfBlob] = useState(null);
+  const [pdfName, setPdfName] = useState('document.pdf');
 
-        <Suspense fallback={<div>Loading remote...</div>}>
-          <Routes>
-            <Route path="/b" element={<RemoteB message="Hello from App A" />} />
-            <Route path="/c" element={<RemoteC />} />
-            <Route path="/" element={<div>Welcome — choose an app</div>} />
-          </Routes>
-        </Suspense>
-      </div>
-    </BrowserRouter>
-  )
+  const handlePdfReady = (blob, filename) => {
+    setPdfBlob(blob);
+    setPdfName(filename || 'document.pdf');
+  };
+
+  const handleDownload = (blob, filename = 'download.pdf') => {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div style={{ padding: 20 }}>
+      <h1>App A (Shell)</h1>
+      <PdfUploader onPdfReady={handlePdfReady} />
+
+      <Suspense fallback={<div>Loading remote widget…</div>}>
+        <RemoteWidget
+          pdfBlob={pdfBlob}
+          filename={pdfName}
+          onDownload={handleDownload}
+        />
+      </Suspense>
+    </div>
+  );
 }
